@@ -45,6 +45,7 @@ const store = connect({
   control(c) { player.control(c, store.state); },
   toast(t) { toast(t.text, t.kind === 'fail' ? 'fail' : ''); },
   auth(a) { applyLogin(a); },
+  import(j) { renderImport(j); },
   danmaku(d) {
     const log = $('dmLog');
     const div = document.createElement('div');
@@ -250,7 +251,7 @@ async function loadIdle() {
   const list = await api('/api/idle');
   $('idleList').innerHTML = list.length
     ? list.map((s) => songRow(s, `${SOURCE_NAMES[s.source]} · ${esc(s.artist)}`, `<button class="small danger" data-src="${s.source}" data-id="${esc(s.id)}">✕</button>`)).join('')
-    : '<div class="empty-list">还没有训练曲目。在「找歌」里点「＋训练」加</div>';
+    : '<div class="empty-list">还没有训练曲目。在「找歌」里点「＋训练」加，或者用上面的「批量导入歌单」</div>';
 }
 $('idleList').onclick = async (e) => {
   const b = e.target.closest('button');
@@ -259,6 +260,33 @@ $('idleList').onclick = async (e) => {
   loadIdle();
 };
 $('idleClear').onclick = async () => { if (confirm('清空自主训练曲目？')) { await call('/api/idle/clear', {}); loadIdle(); } };
+// 批量导入
+function renderImport(j) {
+  if (!j || j.status === 'none') return;
+  const running = j.status === 'running';
+  $('impStart').classList.toggle('hidden', running);
+  $('impStop').classList.toggle('hidden', !running);
+  $('impText').disabled = running;
+  $('impMsg').textContent = `${j.name ? j.name + '：' : ''}${j.message || ''}`;
+  $('impMsg').className = 'small ' + (j.status === 'error' ? 'err' : 'muted');
+  $('impBar').classList.toggle('hidden', !running || !j.total);
+  $('impFill').style.width = (j.total ? (j.done / j.total) * 100 : 0) + '%';
+  $('impFailed').innerHTML = !running && j.failedCount
+    ? `<b>没找到的 ${j.failedCount} 首</b>（可以改写法后重新导入，比如去掉歌手、换个平台）：` + j.failed.map((f) => `<div><span>${esc(f.line)}</span><small>${esc(f.reason)}</small></div>`).join('') + (j.failedCount > j.failed.length ? `<div class="muted">…还有 ${j.failedCount - j.failed.length} 首</div>` : '')
+    : '';
+  if (j.status === 'done' && j.target === 'idle' && !$('tab-idle').classList.contains('hidden')) loadIdle();
+}
+$('impStart').onclick = async () => {
+  const text = $('impText').value.trim();
+  if (!text) return toast('先粘贴歌单链接或歌名', 'fail');
+  const replace = $('impReplace').checked;
+  const target = $('impTarget').value;
+  if (replace && !confirm(`先清空${target === 'queue' ? '出走表' : '自主训练曲目'}再导入？`)) return;
+  const r = await call('/api/import/start', { text, target, replace, source: $('impSource').value || null });
+  if (r) renderImport(r);
+};
+$('impStop').onclick = () => call('/api/import/cancel', {}).then(renderImport);
+api('/api/import/status').then(renderImport).catch(() => {});
 $('idleShuffle').onchange = (e) => call('/api/config', { player: { idleShuffle: e.target.checked } });
 
 // ---------------- 登录 ----------------

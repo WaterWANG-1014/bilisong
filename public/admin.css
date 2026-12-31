@@ -206,3 +206,18 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 @keyframes tin { from { opacity: 0; transform: translateY(8px) } }
 @media (max-width: 1100px) { main { grid-template-columns: 1fr; overflow-y: auto; } body { height: auto; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* 批量导入 */
+.import { border: 2px dashed var(--line); border-radius: 12px; padding: 6px 10px; margin: 4px 0 8px; background: color-mix(in srgb, var(--turf) 4%, transparent); }
+.import summary { cursor: pointer; font-weight: 800; color: var(--turf-d); font-size: 13px; padding: 2px 0; }
+.import[open] summary { margin-bottom: 8px; }
+.import textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 13px; min-height: 90px; }
+.imp-opts { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: end; margin: 8px 0; }
+.imp-opts label:not(.check) { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 800; color: var(--turf-d); }
+.imp-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.imp-row .err { color: #d33; font-weight: 700; }
+.imp-bar { height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.imp-bar i { display: block; height: 100%; width: 0; background: var(--turf); transition: width .3s; }
+.imp-failed { font-size: 12px; margin-top: 6px; max-height: 160px; overflow: auto; }
+.imp-failed div { display: flex; gap: 8px; justify-content: space-between; padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.imp-failed small { color: var(--muted, #888); flex: none; max-width: 55%; text-align: right; }

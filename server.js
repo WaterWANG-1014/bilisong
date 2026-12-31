@@ -14,6 +14,7 @@ import * as core from './lib/core.js';
 import * as authKeeper from './lib/auth.js';
 import { PROVIDERS, testTranslate } from './lib/translate.js';
 import { state } from './lib/store.js';
+import * as importer from './lib/importer.js';
 import { parseCookie, fetchT } from './lib/util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -142,6 +143,9 @@ const routes = {
   'POST /api/idle/add': (b) => core.addIdle(b.song),
   'POST /api/idle/remove': (b) => core.removeIdle(b.source, b.id),
   'POST /api/idle/clear': () => core.clearIdle(),
+  'POST /api/import/start': (b) => importer.start({ text: String(b.text || ''), target: b.target, replace: !!b.replace, source: b.source || null }),
+  'POST /api/import/cancel': () => importer.cancel(),
+  'GET /api/import/status': () => importer.status() || { status: 'none' },
   'POST /api/control': (b) => core.control(b.action, b.value),
   'POST /api/player/report': (b) => core.report(b),
   'POST /api/player/ended': (b) => core.ended(b.itemUid),

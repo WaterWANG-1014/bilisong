@@ -36,6 +36,7 @@ export function connect(handlers = {}) {
     on('control', (d) => handlers.control?.(d, store));
     on('danmaku', (d) => handlers.danmaku?.(d, store));
     on('auth', (d) => handlers.auth?.(d, store));
+    on('import', (d) => handlers.import?.(d, store));
     es.onerror = () => { es.close(); setTimeout(open, 2000); };
   };
   const setProgress = (p) => { store.progress = p; store.progressAt = performance.now(); };

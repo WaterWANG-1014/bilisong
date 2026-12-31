@@ -88,6 +88,18 @@
 
     <div class="box tab grow hidden" id="tab-idle">
       <div class="box-head"><b>自主训练曲目</b><span class="muted small">没人报名时播这里的歌</span><button id="idleClear" class="ghost small danger">清空</button></div>
+      <details class="import" id="importBox">
+        <summary>批量导入歌单</summary>
+        <textarea id="impText" rows="5" placeholder="粘贴歌单链接：QQ音乐歌单、网易云歌单、B站收藏夹 / 合集（App 里「分享 → 复制链接」的整段文字也行）&#10;&#10;或者一行一首歌名：&#10;青空 - Candy_Wind&#10;うまぴょい伝説$&#10;BV1xx411c7mD"></textarea>
+        <div class="imp-opts">
+          <label>导入到<select id="impTarget"><option value="idle">自主训练曲目</option><option value="queue">出走表（直接排队）</option></select></label>
+          <label>歌名优先搜<select id="impSource"><option value="">按出走规则的平台顺序</option><option value="qq">QQ音乐</option><option value="netease">网易云</option><option value="bilibili">B站</option></select></label>
+          <label class="check small"><input type="checkbox" id="impReplace"> 先清空再导入</label>
+        </div>
+        <div class="imp-row"><button id="impStart" class="primary small">开始导入</button><button id="impStop" class="ghost small hidden">停止</button><span id="impMsg" class="muted small"></span></div>
+        <div class="imp-bar hidden" id="impBar"><i id="impFill"></i></div>
+        <div id="impFailed" class="imp-failed"></div>
+      </details>
       <label class="check small"><input type="checkbox" id="idleShuffle"> 随机播放</label>
       <div id="idleList" class="list"></div>
     </div>
