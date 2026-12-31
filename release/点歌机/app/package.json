@@ -1,0 +1,15 @@
+{
+  "name": "bilisong",
+  "version": "1.0.0",
+  "description": "B站直播点歌机：QQ音乐 / 网易云 / B站视频音源，OBS 浏览器源展示，歌词翻译",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "qrcode": "^1.5.4"
+  }
+}

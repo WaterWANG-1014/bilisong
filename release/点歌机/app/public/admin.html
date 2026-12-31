@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>点歌机 · 训练员室</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 4c-3 8-3 16 1 21 2 3 5 4 8 4s6-1 8-4c4-5 4-13 1-21h-5c2 6 2 12-1 16-1 1-2 2-3 2s-2-1-3-2c-3-4-3-10-1-16z" fill="currentColor"/><g fill="#fff"><circle cx="8.6" cy="9" r="1.1"/><circle cx="8.4" cy="14" r="1.1"/><circle cx="9.6" cy="19" r="1.1"/><circle cx="23.4" cy="9" r="1.1"/><circle cx="23.6" cy="14" r="1.1"/><circle cx="22.4" cy="19" r="1.1"/></g></svg></span><div><b>点歌机</b><small>训练员室 · 赛马娘直播</small></div></div>
+  <div class="room">
+    <span id="roomDot" class="dot"></span>
+    <input id="roomInput" placeholder="直播间号" inputmode="numeric">
+    <button id="roomBtn" class="primary">连接</button>
+    <span id="roomMsg" class="muted"></span>
+  </div>
+  <div id="loginChips" class="chips"></div>
+</header>
+<div id="authAlert" class="auth-alert hidden"></div>
+
+<main>
+  <!-- 左：正在播放 -->
+  <section class="col">
+    <div class="box now">
+      <div class="now-top">
+        <img id="nowCover" referrerpolicy="no-referrer">
+        <div class="now-meta">
+          <div class="muted small" id="nowSrc">—</div>
+          <div id="nowTitle" class="now-title">赛道空着</div>
+          <div id="nowArtist" class="muted"></div>
+          <div id="nowReq" class="tag"></div>
+        </div>
+      </div>
+      <div class="seek"><span id="posT">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0"><span id="durT">0:00</span></div>
+      <div class="ctrls">
+        <button id="btnToggle" title="暂停/继续">⏯ 暂停</button>
+        <button id="btnSkip" title="下一首">⏭ 下一场</button>
+        <label class="vol">🔊 <input id="vol" type="range" min="0" max="1" step="0.01"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="localPlay" title="用 OBS 出声时不要勾"> 在训练员室也播放声音</label>
+    </div>
+    <div class="box lyrics-box">
+      <div class="box-head"><b>歌词</b><span id="lyState" class="muted small"></span>
+        <span class="row" style="margin-left:auto;gap:2px" title="歌词偏移，点数字归零"><button id="lyMinus" class="ghost small">−</button><button id="lyOff" class="ghost small">0.0s</button><button id="lyPlus" class="ghost small">+</button></span>
+        <button id="btnTrans" class="ghost small" style="margin-left:0">翻译</button></div>
+      <div id="lyrics" class="lyrics"></div>
+    </div>
+  </section>
+
+  <!-- 中：队列 -->
+  <section class="col">
+    <div class="box grow">
+      <div class="box-head"><b>出走表</b><span id="qCount" class="muted small"></span><button id="btnClear" class="ghost small danger">清空</button></div>
+      <div id="queue" class="list"></div>
+    </div>
+    <div class="box">
+      <div class="box-head"><b>模拟弹幕</b><span class="muted small">赛前试跑</span></div>
+      <div class="row">
+        <input id="tdName" placeholder="昵称" value="测试训练员" style="width:90px">
+        <input id="tdText" placeholder="点歌 うまぴょい伝説" class="grow">
+        <label class="check small"><input type="checkbox" id="tdGuard"> 舰长</label>
+        <button id="tdSend">发送</button>
+      </div>
+      <div id="dmLog" class="dmlog"></div>
+    </div>
+  </section>
+
+  <!-- 右：标签页 -->
+  <section class="col">
+    <nav class="tabs">
+      <button data-tab="search" class="on">找歌</button>
+      <button data-tab="idle">自主训练</button>
+      <button data-tab="login">账号</button>
+      <button data-tab="rules">出走规则</button>
+      <button data-tab="trans">翻译</button>
+      <button data-tab="obs">OBS 链接</button>
+    </nav>
+
+    <div class="box tab grow" id="tab-search">
+      <div class="row">
+        <select id="sSource"><option value="qq">QQ音乐</option><option value="netease">网易云</option><option value="bilibili">B站</option></select>
+        <input id="sQ" class="grow" placeholder="歌名 / 歌手 / BV号">
+        <button id="sGo" class="primary">搜索</button>
+      </div>
+      <div id="sRes" class="list"></div>
+    </div>
+
+    <div class="box tab grow hidden" id="tab-idle">
+      <div class="box-head"><b>自主训练曲目</b><span class="muted small">没人报名时播这里的歌</span><button id="idleClear" class="ghost small danger">清空</button></div>
+      <label class="check small"><input type="checkbox" id="idleShuffle"> 随机播放</label>
+      <div id="idleList" class="list"></div>
+    </div>
+
+    <div class="box tab grow hidden" id="tab-login">
+      <p class="muted small">登录信息只保存在本机 <code>data/config.json</code>。QQ音乐、网易云不登录放不了歌，会员歌要有会员；B站不登录弹幕昵称会打码。</p>
+      <div id="loginCards"></div>
+    </div>
+
+    <div class="box tab grow hidden" id="tab-rules">
+      <form id="rulesForm" class="form">
+        <label>报名指令<input name="prefix"></label>
+        <label>每位训练员同时最多报名<input name="maxPerUser" type="number" min="0"> 首（0 不限）</label>
+        <label>出走表上限<input name="maxQueue" type="number" min="1"> 首</label>
+        <label>体力恢复时间<input name="cooldownSec" type="number" min="0"> 秒</label>
+        <label>粉丝牌等级要求<input name="minMedalLevel" type="number" min="0"> 级（0 不限）</label>
+        <label>最长赛程<input name="maxDurationSec" type="number" min="0"> 秒</label>
+        <label class="check"><input type="checkbox" name="guardPriority"> 舰长报名排在前面</label>
+        <label class="check"><input type="checkbox" name="allowRequesterSkip"> 报名的训练员可以发「切歌」让自己的歌退赛</label>
+        <label class="check"><input type="checkbox" name="allowAdminSkip"> 房管可以发「切歌」</label>
+        <label>找歌顺序<input name="sourceOrder" placeholder="qq,netease,bilibili"></label>
+        <label>禁赛词（逗号分隔）<textarea name="blacklist" rows="2"></textarea></label>
+        <label class="check"><input type="checkbox" name="autoConnect"> 启动时自动进场（连接直播间）</label>
+        <button class="primary">保存</button>
+      </form>
+      <div class="help">
+        <b>训练员指令</b>
+        <ul>
+          <li><code>点歌 歌名</code> 报名出走，按找歌顺序找</li>
+          <li><code>点歌 歌名 歌手</code> 更准一些</li>
+          <li><code>点歌 歌名$歌手</code> 精确报名：歌名和歌手都要对上；<code>点歌 歌名$</code> 只要歌名对上</li>
+          <li><code>点歌 qq 歌名</code> / <code>点歌 网易 歌名</code> / <code>点歌 b站 BV号</code> 指定平台</li>
+          <li><code>取消点歌</code> 撤回自己最后报名的一首</li>
+          <li><code>切歌</code> 报名人 / 房管 / 主播可用</li>
+          <li>醒目留言（SC）里写「点歌 xxx」直接排进 1 号闸门</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="box tab grow hidden" id="tab-trans">
+      <form id="transForm" class="form">
+        <label class="check"><input type="checkbox" name="enabled"> 没有中文翻译的外语歌自动翻译</label>
+        <label>翻译平台<select name="provider" id="transProvider"></select></label>
+        <label>API Key<input name="apiKey" type="password" autocomplete="off" placeholder="在平台控制台创建"></label>
+        <span class="muted small" id="transKeyHelp"></span>
+        <label>模型<input name="model" id="transModel"></label>
+        <label>接口地址<input name="baseUrl" id="transBase"></label>
+        <label>翻译成<input name="target" placeholder="简体中文"></label>
+        <div class="row"><button class="primary">保存</button><button type="button" id="transTest">测试</button><span id="transTestMsg" class="muted small"></span></div>
+      </form>
+      <p class="muted small">平台有翻译就用平台的。翻过的歌存在 <code>data/cache</code>，不会重复翻。模型和接口地址留空就用默认值。</p>
+    </div>
+
+    <div class="box tab grow hidden" id="tab-obs">
+      <form id="obsForm" class="form obs">
+        <label>布局<select name="layout">
+          <option value="square">正方形赛场（小马娘绕圈跑）</option>
+          <option value="full">经典长条（出走中+歌词+出走表）</option>
+          <option value="card">只要「出走中」卡片</option>
+          <option value="lyrics">只要歌词（字幕模式）</option>
+          <option value="queue">只要出走表（队列）</option>
+          <option value="card+lyrics">出走中 + 歌词</option>
+          <option value="card+queue">出走中 + 出走表</option>
+        </select></label>
+        <label>主题<select name="theme"><option value="uma">草地赛道（亮色）</option><option value="dark">夜间赛（暗色）</option><option value="glass">毛玻璃</option></select></label>
+        <label>主色<select name="accent"><option value="">草地绿</option><option value="auto">跟随封面</option><option value="ff6fa8">樱花粉</option><option value="3b82f6">天蓝</option><option value="f59e0b">金色</option><option value="8b5cf6">紫色</option></select></label>
+        <label>队列显示（首）<input name="queue" type="number" min="0" max="20" value="3"></label>
+        <label class="only-square">边长（px）<input name="size" type="number" min="280" max="1200" value="420"></label>
+        <label class="only-square wide">跑步小人<input name="runner" placeholder="留空用默认小马娘，或 /custom/文件名.png"></label>
+        <label class="no-square">宽度（px）<input name="width" type="number" min="280" max="1600" value="520"></label>
+        <label>缩放<input name="scale" type="number" min="0.5" max="3" step="0.1" value="1"></label>
+        <label>对齐<select name="align"><option value="center">居中</option><option value="left">左</option><option value="right">右</option></select></label>
+        <label class="check"><input type="checkbox" name="audio" checked> 由 OBS 出声</label>
+        <label class="check"><input type="checkbox" name="trans" checked> 显示翻译</label>
+        <label class="check"><input type="checkbox" name="roma"> 显示罗马音</label>
+        <label class="check"><input type="checkbox" name="next" checked> 显示下一句</label>
+        <label class="check"><input type="checkbox" name="fill" checked> 卡拉OK填色</label>
+        <label class="check"><input type="checkbox" name="toast" checked> 报名通知</label>
+        <label class="check"><input type="checkbox" name="hideidle"> 自主训练时隐藏卡片</label>
+      </form>
+      <div class="url-row"><input id="obsUrl" readonly class="grow"><button id="obsCopy" class="primary">复制</button></div>
+      <p class="muted small">OBS 里添加「浏览器」来源，粘贴链接，宽 1920 高 1080，勾选「通过 OBS 控制音频」。多个来源时只让一个出声。</p>
+      <div class="preview"><iframe id="obsPreview"></iframe></div>
+    </div>
+  </section>
+</main>
+
+<div id="toasts"></div>
+<script type="module" src="/admin.js"></script>
+</body>
+</html>

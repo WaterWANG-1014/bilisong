@@ -454,36 +454,15 @@ function updateFill(lines, i, pos) {
 }
 
 // ===== 绕正方形跑的小马娘 =====
-// 原创像素角色（天空蓝头发 + 白云配色），16×16，两帧跑步
-const SPRITE_PAL = { h: '#3f86d8', H: '#79bdf7', S: '#ffe3cf', E: '#27365e', P: '#ff9fb8', W: '#ffffff', w: '#d7e6f5', B: '#4f7fdc', b: '#355fb4', Y: '#ffd54a', K: '#2b3550', R: '#ff6f91' };
-const SPRITE_TOP = [
-  '....hh...hh.....',
-  '...hHHh.hHHh....',
-  '..hHHHHHHHHHh...',
-  '.hHHHHHHHHHHHh..',
-  '.hHHHHHHHSSSHh..',
-  'hHHHHHHSSSESSR..',
-  'hHHHHHSSSSESS...',
-  'hHHhHHHSSPSSS...',
-  'hHh.hHHHSSSS....',
-  'Hh..wWWWYWWWW...',
-  'H...BwWWWWWSS...',
-  '...BBwWWWWW.....',
-  '..BbBBBBBBBB....',
-];
-const SPRITE_LEGS = [
-  ['....SS...SS.....', '...SS.....SS....', '..KK.......KK...'],
-  ['.....SS.SS......', '......SSS.......', '.....KK.KK......'],
-];
+// 默认是 public/runner.gif（原创像素马娘，4 帧跑步），暂停时换成静止帧；runner= 可换成自己的图
 const runEl = $('sq-run');
-let runFrames = null, runFrame = -1, runCtx = null, trackGeo = null;
+let trackGeo = null, runImg = null, runState = '';
 if (SQUARE) {
-  if (opt.runner) {
-    runEl.innerHTML = `<img alt="" src="${esc(opt.runner)}" onerror="this.remove()">`;
-  } else {
-    const c = document.createElement('canvas'); c.width = 16; c.height = 16; runEl.appendChild(c); runCtx = c.getContext('2d');
-    runFrames = SPRITE_LEGS.map((legs, i) => ({ rows: [...SPRITE_TOP, ...legs], dy: i }));
-  }
+  runImg = new Image(); runImg.alt = '';
+  // 自定义图片读不到时退回默认小马娘
+  runImg.onerror = () => { if (runImg.dataset.fallback) return; runImg.dataset.fallback = '1'; runImg.src = '/runner.gif'; };
+  runImg.src = opt.runner || '/runner.gif';
+  runEl.appendChild(runImg);
   const rr = document.querySelector('.sq-track .done');
   trackGeo = { el: rr, len: rr.getTotalLength() };
   const p0 = rr.getPointAtLength(0); const fl = $('sq-flag');
@@ -491,13 +470,12 @@ if (SQUARE) {
   // 每四分之一圈一根白色标桩
   $('sq-posts').innerHTML = [0.25, 0.5, 0.75].map((f) => { const q = rr.getPointAtLength(trackGeo.len * f); return `<circle class="post" cx="${q.x}" cy="${q.y}" r="2.2" fill="#fff"/>`; }).join('');
 }
-function drawFrame(i) {
-  if (!runCtx || i === runFrame) return;
-  runFrame = i; const f = runFrames[i];
-  runCtx.clearRect(0, 0, 16, 16);
-  f.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (SPRITE_PAL[ch]) { runCtx.fillStyle = SPRITE_PAL[ch]; runCtx.fillRect(x, y + (y < SPRITE_TOP.length ? f.dy : 0), 1, 1); } }));
+function animateRunner(running) {
+  // 只有默认小马娘有静止帧；自定义图片保持原样
+  if (!runImg || (opt.runner && !runImg.dataset.fallback)) return;
+  const want = running && !REDUCED ? '/runner.gif' : '/runner-still.png';
+  if (runState !== want) { runState = want; runImg.src = want; }
 }
-function animateRunner(running) { drawFrame(running && !REDUCED ? Math.floor(performance.now() / 140) % 2 : 0); }
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastDir = 1, lastP = -1;
 function moveRunner(p) {
