@@ -85,16 +85,19 @@
     background: conic-gradient(#222 25%, #fff 0 50%, #222 0 75%, #fff 0) 0 0 / 8px 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
 
   /* —— 歌词 —— */
-  .lyrics { padding: 16px 20px 16px; text-align: center; min-height: 92px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .lyrics { padding: 16px 20px 16px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  /* 每行固定高度、不折行：句子长短、有没有翻译都不改变面板高度 */
+  .ly-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
   .lyrics::before { content: ""; position: absolute; left: 14px; right: 14px; top: 6px; height: 4px; border-radius: 99px; background: repeating-linear-gradient(90deg, var(--accent) 0 10px, transparent 10px 16px); opacity: .25; }
   body.align-left .lyrics { text-align: left; }
-  .ly-line { font-size: 23px; font-weight: 900; line-height: 1.35; transition: opacity .3s, transform .3s; }
+  .ly-line { font-size: 23px; font-weight: 900; line-height: 1.35; height: calc(23px * 1.35); }
   .ly-line .fillText { background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--text) var(--p, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .ly-trans { font-size: 15px; font-weight: 700; color: var(--accent2-d); }
+  .ly-trans { font-size: 15px; font-weight: 700; color: var(--accent2-d); line-height: 1.4; height: calc(15px * 1.4); }
   body.dark .ly-trans, body.glass .ly-trans { color: color-mix(in srgb, var(--accent2) 60%, #fff); }
-  .ly-roma { font-size: 12px; color: var(--muted); opacity: .85; letter-spacing: .3px; }
-  .ly-next { font-size: 14px; color: var(--muted); opacity: .55; margin-top: 4px; font-weight: 600; }
-  .ly-enter { animation: lyIn .35s ease-out; }
+  .ly-roma { font-size: 12px; color: var(--muted); opacity: .85; letter-spacing: .3px; line-height: 1.4; height: calc(12px * 1.4); }
+  .ly-next { font-size: 14px; color: var(--muted); opacity: .55; margin-top: 4px; font-weight: 600; line-height: 1.4; height: calc(14px * 1.4); }
+  .ly-enter { animation: lyFade .3s ease-out; }
+  @keyframes lyFade { from { opacity: 0 } to { opacity: 1 } }
   @keyframes lyIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
   .lyrics:has(.ly-badge) { padding-top: 22px; }
   .ly-badge { position: absolute; right: 12px; top: 6px; font-size: 10px; color: var(--muted); opacity: .7; }
@@ -103,9 +106,9 @@
   body.subtitle #root { width: auto; max-width: calc(100vw - 32px); }
   body.subtitle .lyrics { background: none; box-shadow: none; border: 0; padding: 0; }
   body.subtitle .lyrics::before { display: none; }
-  body.subtitle .ly-line { font-size: 40px; filter: drop-shadow(0 0 2px rgba(0,0,0,.85)) drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+  body.subtitle .ly-line { font-size: 40px; height: calc(40px * 1.35); filter: drop-shadow(0 0 2px rgba(0,0,0,.85)) drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
   body.subtitle .ly-line .fillText { background: linear-gradient(90deg, var(--accent) var(--p, 0%), #fff var(--p, 0%)); -webkit-background-clip: text; background-clip: text; }
-  body.subtitle .ly-trans { font-size: 24px; color: #fff; text-shadow: 0 0 3px #000, 0 2px 6px rgba(0,0,0,.7); }
+  body.subtitle .ly-trans { font-size: 24px; height: calc(24px * 1.4); color: #fff; text-shadow: 0 0 3px #000, 0 2px 6px rgba(0,0,0,.7); }
   body.subtitle .ly-roma, body.subtitle .ly-next { color: #fff; text-shadow: 0 0 3px #000; }
   body.subtitle .ly-badge { display: none; }
 
@@ -296,17 +299,31 @@ function renderLyrics(store, force) {
   if (line && !line.text) line = { ...lines[i - 1], empty: true };
   const nextLine = lines.slice(i + 1).find((l) => l.text);
   const badge = '';
+  // 每一行都固定占位（没有翻译/罗马音/下一句时留空），面板高度不随句子变化，避免画面上下跳
+  const row = (cls, html, enter) => `<div class="ly-row ${cls}${enter ? ' ly-enter' : ''}">${html || '&nbsp;'}</div>`;
+  const enter = !!(line && !line.empty);
   if (!lines.length) {
-    el.innerHTML = `<div class="ly-line">${esc(cur.song.title)}</div><div class="ly-trans">${esc(cur.song.artist || '')}</div>`;
+    el.innerHTML = row('ly-line', esc(cur.song.title)) + (opt.roma ? row('ly-roma', '') : '') + (opt.trans ? row('ly-trans', esc(cur.song.artist || '')) : '') + (opt.next ? row('ly-next', '') : '');
+    fitRows(el);
     return;
   }
-  const text = line ? line.text : (nextLine ? '' : '');
-  el.innerHTML = `${badge ? `<span class="ly-badge">${badge}</span>` : ''}
-    <div class="ly-line ${line && !line.empty ? 'ly-enter' : ''}">${line ? `<span class="${opt.fill ? 'fillText' : ''}">${esc(text)}</span>` : `<span style="opacity:.6">♪ ${esc(cur.song.title)}</span>`}</div>
-    ${opt.roma && line?.roma ? `<div class="ly-roma">${esc(line.roma)}</div>` : ''}
-    ${opt.trans && line?.trans ? `<div class="ly-trans ly-enter">${esc(line.trans)}</div>` : ''}
-    ${opt.next && nextLine ? `<div class="ly-next">${esc(nextLine.text)}</div>` : ''}`;
+  el.innerHTML = (badge ? `<span class="ly-badge">${badge}</span>` : '') +
+    row('ly-line', line ? `<span class="${opt.fill ? 'fillText' : ''}">${esc(line.text)}</span>` : `<span style="opacity:.6">♪ ${esc(cur.song.title)}</span>`, enter) +
+    (opt.roma ? row('ly-roma', esc(line?.roma || ''), enter) : '') +
+    (opt.trans ? row('ly-trans', esc(line?.trans || ''), enter) : '') +
+    (opt.next ? row('ly-next', esc(nextLine?.text || '')) : '');
+  fitRows(el);
   updateFill(lines, i, pos);
+}
+/** 一行放不下时把字缩小（最小到 55%），再放不下才显示省略号 */
+function fitRows(el) {
+  for (const r of el.querySelectorAll('.ly-row')) {
+    r.style.fontSize = '';
+    const w = r.clientWidth;
+    if (!w || r.scrollWidth <= w) continue;
+    const base = parseFloat(getComputedStyle(r).fontSize);
+    r.style.fontSize = (base * Math.max(0.55, w / r.scrollWidth)).toFixed(1) + 'px';
+  }
 }
 function updateFill(lines, i, pos) {
   if (!opt.fill) return;
