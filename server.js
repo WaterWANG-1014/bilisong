@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { exec } from 'node:child_process';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
-import { config, saveConfig, patchConfig } from './lib/store.js';
+import { config, saveConfig, patchConfig, DATA_DIR } from './lib/store.js';
 import { sources, SOURCE_NAMES } from './lib/sources/index.js';
 import { Danmaku } from './lib/danmaku.js';
 import * as core from './lib/core.js';
@@ -30,7 +30,7 @@ danmaku.on('danmaku', (m) => {
 });
 
 // ---------------- 小工具 ----------------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 
 const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 function send(res, code, data) {
@@ -51,9 +51,11 @@ async function readBody(req) {
   if (!s) return {};
   try { return JSON.parse(s); } catch { return {}; }
 }
-function serveFile(res, file) {
-  const p = path.normalize(path.join(PUBLIC, file));
-  if (!p.startsWith(PUBLIC + path.sep)) return send(res, 403, { error: 'forbidden' });
+const CUSTOM = path.join(DATA_DIR, 'custom');
+try { fs.mkdirSync(CUSTOM, { recursive: true, mode: 0o700 }); } catch {}
+function serveFile(res, file, base = PUBLIC) {
+  const p = path.normalize(path.join(base, file));
+  if (!p.startsWith(base + path.sep)) return send(res, 403, { error: 'forbidden' });
   fs.readFile(p, (err, buf) => {
     if (err) return send(res, 404, { error: 'not found' });
     res.writeHead(200, {
@@ -344,6 +346,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET') {
       if (p === '/' || p === '/admin') return serveFile(res, 'admin.html');
       if (p === '/overlay') return serveFile(res, 'overlay.html');
+      // 主播自己放的图片（比如跑步小人）：data/custom 里，只给图片
+      if (p.startsWith('/custom/')) {
+        const name = decodeURIComponent(p.slice(8));
+        if (!/^[\w.-]+\.(png|gif|webp)$/i.test(name)) return send(res, 404, { error: 'not found' });
+        return serveFile(res, name, CUSTOM);
+      }
       return serveFile(res, p.slice(1));
     }
     send(res, 404, { error: 'not found' });

@@ -445,11 +445,26 @@ function updateObs() {
   const f = $('obsForm').elements;
   const p = new URLSearchParams();
   if (cfg.lanKey) p.set('key', cfg.lanKey);
-  if (f.layout.value !== 'full') p.set('layout', f.layout.value);
+  const sq = f.layout.value === 'square';
+  if (!sq) p.set('layout', f.layout.value);
+  for (const el of document.querySelectorAll('#obsForm .only-square')) el.classList.toggle('hidden', !sq);
+  for (const el of document.querySelectorAll('#obsForm .no-square')) el.classList.toggle('hidden', sq);
+  // 切换布局时，队列数跟着换成该布局的默认值（正方形 3，其他 5）
+  if (f.layout.dataset.prev !== f.layout.value) {
+    if (f.layout.dataset.prev && f.queue.value === (f.layout.dataset.prev === 'square' ? '3' : '5')) f.queue.value = sq ? '3' : '5';
+    f.layout.dataset.prev = f.layout.value;
+  }
+  if (sq && f.size.value !== '420') p.set('size', f.size.value);
+  const runner = f.runner.value.trim();
+  if (sq && runner) {
+    const ok = /^\/custom\/[\w.-]+\.(png|gif|webp)$/i.test(runner);
+    f.runner.setCustomValidity(ok ? '' : '格式：/custom/文件名.png（也可以是 .gif / .webp）');
+    if (ok) p.set('runner', runner);
+  } else f.runner.setCustomValidity('');
   if (f.theme.value !== 'uma') p.set('theme', f.theme.value);
   if (f.accent.value) p.set('accent', f.accent.value);
-  if (f.queue.value !== '5') p.set('queue', f.queue.value);
-  if (f.width.value !== '520') p.set('width', f.width.value);
+  if (f.queue.value !== (sq ? '3' : '5')) p.set('queue', f.queue.value);
+  if (!sq && f.width.value !== '520') p.set('width', f.width.value);
   if (f.scale.value !== '1') p.set('scale', f.scale.value);
   if (f.align.value !== 'center') p.set('align', f.align.value);
   if (f.audio.checked) p.set('audio', '1');
@@ -466,7 +481,18 @@ function updateObs() {
   prev.delete('audio');
   const src = '/overlay?' + prev;
   if ($('obsPreview').getAttribute('src') !== src) $('obsPreview').src = src;
+  fitPreview();
 }
+// 预览框比画面窄时整体缩小显示，不裁掉右边
+function fitPreview() {
+  const f = $('obsForm').elements, fr = $('obsPreview'), box = fr.parentElement;
+  const sq = f.layout.value === 'square';
+  const need = ((sq ? Number(f.size.value) || 420 : Number(f.width.value) || 520) + 64) * (Number(f.scale.value) || 1);
+  const k = Math.min(1, box.clientWidth / need);
+  fr.style.width = (100 / k) + '%'; fr.style.height = (100 / k) + '%';
+  fr.style.transform = `scale(${k})`; fr.style.transformOrigin = '0 0';
+}
+addEventListener('resize', () => { if (!$('tab-obs').classList.contains('hidden')) fitPreview(); });
 $('obsForm').oninput = updateObs;
 $('obsCopy').onclick = async () => {
   try { await navigator.clipboard.writeText($('obsUrl').value); toast('已复制'); }

@@ -158,6 +158,62 @@
   @keyframes toastIn { from { opacity: 0; transform: translateX(30px) scale(.95) } to { opacity: 1; transform: none } }
   @keyframes toastOut { to { opacity: 0; transform: translateX(30px) } }
 
+  /* ================= 正方形布局（默认）：边框就是赛道，小马娘绕着跑 ================= */
+  body.square { padding: 30px; }
+  #root.sq { display: block; gap: 0; --f: calc(var(--k) * 16px); width: var(--size); height: var(--size); position: relative; font-size: var(--f); transform: scale(var(--scale)); transform-origin: top left; }
+  body.align-right #root.sq { margin-left: auto; transform-origin: top right; }
+  .sq-track { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+  .sq-track .turf { fill: none; stroke: color-mix(in srgb, var(--accent) 30%, #eef4ee); }
+  .sq-track .mow { fill: none; stroke: color-mix(in srgb, var(--accent) 45%, #e2ece2); }
+  .sq-track .rail { fill: none; stroke: #fff; stroke-width: 2; }
+  .sq-track .done { fill: none; stroke: var(--accent); stroke-linecap: round; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 60%, transparent)); }
+  .sq-track .post { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+  body.dark .sq-track .turf, body.glass .sq-track .turf { stroke: rgba(255,255,255,.16); }
+  body.dark .sq-track .mow, body.glass .sq-track .mow { stroke: rgba(255,255,255,.24); }
+  .sq-flag { position: absolute; z-index: 3; width: 10px; height: 26px; border-radius: 2px; transform: translate(-50%, -50%);
+    background: conic-gradient(#222 25%, #fff 0 50%, #222 0 75%, #fff 0) 0 0 / 10px 10px; box-shadow: 0 0 0 1.5px #fff, 0 2px 4px rgba(0,0,0,.3); }
+  .sq-runner { position: absolute; z-index: 4; left: 0; top: 0; width: calc(var(--k) * 52px); height: calc(var(--k) * 52px); transform: translate(-50%, -82%); will-change: left, top; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+  .sq-runner canvas, .sq-runner img { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .sq-runner.left canvas, .sq-runner.left img { transform: scaleX(-1); }
+  .sq-panel {
+    position: absolute; inset: 30px; z-index: 1; border-radius: 22px; background: var(--card); border: 3px solid var(--rim);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 45%, #c9dccd), 0 12px 28px rgba(0,0,0,.18);
+    padding: 1.15em 1em .8em; display: flex; flex-direction: column; gap: .55em; overflow: hidden;
+  }
+  body.glass .sq-panel { backdrop-filter: blur(14px) saturate(1.3); }
+  .sq-panel .ribbon { top: 0; left: 0; border-radius: 19px 0 0 0; font-size: .72em; }
+  .sq-card { display: flex; gap: .8em; align-items: center; min-height: 0; flex: none; }
+  .sq-card .cover-wrap { width: 6.6em; height: 6.6em; }
+  .sq-card .meta { justify-content: center; }
+  .sq-card .title { font-size: 1.15em; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .sq-card .artist { font-size: .78em; }
+  .sq-card .req { font-size: .72em; margin-top: .45em; }
+  .sq-time { margin-top: .4em; font-size: .75em; font-weight: 800; font-style: italic; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sq-time b { color: var(--accent-d); }
+  body.dark .sq-time b, body.glass .sq-time b { color: color-mix(in srgb, var(--accent) 60%, #fff); }
+  #root.sq.idle .sq-card { flex: 1; }
+  .sq-empty { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .5em; }
+  .sq-empty .big { font-size: 1.35em; font-weight: 900; }
+  .sq-empty .sub { font-size: .85em; color: var(--muted); font-weight: 600; }
+  /* 歌词：行高用固定像素（随 size 缩放），自动缩字不会改变高度 */
+  .sq .lyrics { padding: .45em .3em; min-height: 0; flex: none; border-radius: 12px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .sq .lyrics::before { display: none; }
+  .sq .ly-line { font-size: calc(var(--f) * 1.22); line-height: calc(var(--f) * 1.22 * 1.35); height: calc(var(--f) * 1.22 * 1.35); }
+  .sq .ly-trans { font-size: calc(var(--f) * .82); line-height: calc(var(--f) * .82 * 1.4); height: calc(var(--f) * .82 * 1.4); }
+  .sq .ly-roma { font-size: calc(var(--f) * .68); line-height: calc(var(--f) * .68 * 1.4); height: calc(var(--f) * .68 * 1.4); }
+  .sq .ly-next { font-size: calc(var(--f) * .76); line-height: calc(var(--f) * .76 * 1.4); height: calc(var(--f) * .76 * 1.4); margin-top: .1em; }
+  .sq-queue { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .2em; overflow: hidden; }
+  .sq-queue .q-head { padding: 0 .2em .15em; }
+  .sq-queue .q-count { font-size: .72em; }
+  .sq-queue .q-hint { font-size: .66em; }
+  .sq-queue .q-row { padding: .2em .4em .2em .2em; gap: .55em; }
+  .sq-queue .gate { width: 1.45em; height: 1.55em; font-size: .78em; }
+  .sq-queue .q-song { font-size: .8em; }
+  .sq-queue .q-song small { font-size: .82em; }
+  .sq-queue .q-user { font-size: .7em; }
+  .sq-queue .q-empty { font-size: .78em; padding: .4em 0; }
+  .sq-queue .q-more { font-size: .66em; padding-top: 0; }
+
   #unlock { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.45); z-index: 10; }
   #unlock button { font: inherit; font-size: 16px; font-weight: 900; padding: 12px 26px; border-radius: 99px; border: 0; background: linear-gradient(180deg, #4fc85c, #24903a); color: #fff; cursor: pointer; box-shadow: 0 4px 0 #186b2a; }
   .hidden { display: none !important; }
@@ -174,7 +230,9 @@ import { connect, Player, lyricIndex, esc, fmt, SOURCE_NAMES } from '/common.js'
 
 const P = new URLSearchParams(location.search);
 const opt = {
-  layout: P.get('layout') || 'full',        // full | card | lyrics | queue | card+lyrics | card+queue
+  layout: P.get('layout') || 'square',      // square（默认）| full | card | lyrics | queue | card+lyrics | card+queue
+  size: Number(P.get('size') || 420),       // 正方形边长
+  runner: P.get('runner') || '',            // 自定义跑步小人图片：/custom/文件名.png|gif|webp
   audio: P.get('audio') === '1',
   theme: P.get('theme') || 'uma',          // uma | dark | glass
   accent: P.get('accent') || '',           // 十六进制颜色（不带#）或 auto
@@ -182,7 +240,7 @@ const opt = {
   trans: P.get('trans') !== '0',
   roma: P.get('roma') === '1',
   next: P.get('next') !== '0',
-  queue: Number(P.get('queue') ?? 5),
+  queue: Number(P.get('queue') ?? (P.get('layout') && P.get('layout') !== 'square' ? 5 : 3)),
   toast: P.get('toast') !== '0',
   scale: Number(P.get('scale') || 1),
   width: Number(P.get('width') || 520),
@@ -193,7 +251,10 @@ const opt = {
 };
 // 参数只接受固定的值，避免拼出奇怪的 HTML/CSS
 const PARTS = ['card', 'lyrics', 'queue'];
-const parts = opt.layout === 'full' ? PARTS : [...new Set(opt.layout.split(/[+,\s]/).filter((x) => PARTS.includes(x)))];
+const SQUARE = opt.layout === 'square';
+const parts = SQUARE || opt.layout === 'full' ? PARTS : [...new Set(opt.layout.split(/[+,\s]/).filter((x) => PARTS.includes(x)))];
+if (!/^\/custom\/[\w.-]+\.(png|gif|webp)$/i.test(opt.runner)) opt.runner = '';
+opt.size = Number.isFinite(opt.size) ? Math.max(280, Math.min(1200, opt.size)) : 420;
 if (!parts.length) parts.push(...PARTS);
 if (!['uma', 'dark', 'glass'].includes(opt.theme)) opt.theme = 'uma';
 if (!['left', 'center', 'right'].includes(opt.align)) opt.align = 'center';
@@ -210,13 +271,41 @@ if (opt.bg) B.style.background = /^[0-9a-f]{3,8}$/i.test(opt.bg) ? '#' + opt.bg 
 const css = document.documentElement.style;
 css.setProperty('--scale', opt.scale);
 css.setProperty('--width', opt.width + 'px');
+css.setProperty('--size', opt.size + 'px');
+css.setProperty('--k', opt.size / 420);
+if (SQUARE) B.classList.add('square');
 const hex = (v) => (/^[0-9a-f]{3,8}$/i.test(v) ? '#' + v : v);
 if (opt.accent && opt.accent !== 'auto') css.setProperty('--accent', hex(opt.accent));
 if (opt.accent2) css.setProperty('--accent2', hex(opt.accent2));
 
-const root = document.getElementById('root');
-root.innerHTML = parts.map((p) => `<div id="sec-${p}" class="panel ${p}"></div>`).join('');
+let root = document.getElementById('root');
 const $ = (id) => document.getElementById(id);
+// 正方形：外圈是赛道（SVG 圆角矩形），里面是面板
+const TRACK = { inset: 14, r: 40, w: 16 };
+if (SQUARE) {
+  const S = opt.size, t = TRACK.inset, w = S - 2 * t;
+  const rect = (cls, extra = '') => `<rect class="${cls}" x="${t}" y="${t}" width="${w}" height="${w}" rx="${TRACK.r}" ${extra}/>`;
+  root.outerHTML = `<div class="sq" id="root">
+    <svg class="sq-track" viewBox="0 0 ${S} ${S}">
+      ${rect('turf', `stroke-width="${TRACK.w}"`)}
+      ${rect('mow', `stroke-width="${TRACK.w}" stroke-dasharray="14 14"`)}
+      <rect class="rail" x="${t - TRACK.w / 2}" y="${t - TRACK.w / 2}" width="${w + TRACK.w}" height="${w + TRACK.w}" rx="${TRACK.r + TRACK.w / 2}"/>
+      <rect class="rail" x="${t + TRACK.w / 2}" y="${t + TRACK.w / 2}" width="${w - TRACK.w}" height="${w - TRACK.w}" rx="${TRACK.r - TRACK.w / 2}"/>
+      ${rect('done', `id="sq-done" stroke-width="${TRACK.w - 6}" stroke-dasharray="0 99999"`)}
+      <g id="sq-posts"></g>
+    </svg>
+    <div class="sq-flag" id="sq-flag"></div>
+    <div class="sq-runner" id="sq-run"></div>
+    <div class="sq-panel"><span class="ribbon"><span class="eq"><i></i><i></i><i></i></span><span id="sq-rib">出走中</span></span>
+      <div id="sec-card" class="sq-card"></div>
+      <div id="sec-lyrics" class="lyrics"></div>
+      <div id="sec-queue" class="sq-queue"></div>
+    </div>
+  </div>`;
+  root = $('root');
+} else {
+  root.innerHTML = parts.map((p) => `<div id="sec-${p}" class="panel ${p}"></div>`).join('');
+}
 
 const player = new Player();
 player.onBlocked = () => { $('unlock').style.display = 'grid'; };
@@ -231,6 +320,7 @@ function renderCard(st) {
   if (!el) return;
   const cur = st.current;
   const hide = !cur || (opt.hideIdle && cur.idle);
+  if (SQUARE) return renderSquareCard(st);
   if (!cur) {
     lastCurUid = null;
     el.className = 'panel';
@@ -260,6 +350,32 @@ function renderCard(st) {
   if (opt.accent === 'auto') autoAccent(s.cover);
 }
 
+function renderSquareCard(st) {
+  const el = $('sec-card'), cur = st.current;
+  const hide = !cur || (opt.hideIdle && cur.idle);
+  root.classList.toggle('hidden', !!(opt.hideIdle && (!cur || cur.idle)));
+  root.classList.toggle('idle', !cur);
+  $('sq-rib').textContent = cur ? '出走中' : '待机中';
+  if (!cur) {
+    if (lastCurUid === 'none') return;
+    lastCurUid = 'none';
+    el.innerHTML = `<div class="sq-empty"><div class="big">各马娘入闸中</div><div class="sub">弹幕发「点歌 歌名」报名出走</div></div>`;
+    return;
+  }
+  if (cur.uid === lastCurUid) return;
+  lastCurUid = cur.uid;
+  const s = cur.song, r = cur.requester;
+  el.innerHTML = `
+    <div class="cover-wrap"><img class="cover" referrerpolicy="no-referrer" src="${esc(img(s.cover))}" onerror="this.removeAttribute('src')"><span class="src-tag">${SOURCE_NAMES[s.source] || ''}</span></div>
+    <div class="meta">
+      <div class="title">${esc(s.title)}</div>
+      <div class="artist">${esc(s.artist)}</div>
+      ${r ? `<div class="req"><span class="dot">♪</span>${r.guard ? '👑 ' : ''}训练员 ${esc(r.name)}${r.superChat ? ` · SC ¥${r.superChat}` : ''}</div>` : `<div class="req idle"><span class="dot">♫</span>自主训练中</div>`}
+      <div class="sq-time"><b id="t-pos">0:00</b> / <span id="t-dur">${fmt(s.duration)}</span></div>
+    </div>`;
+  if (opt.accent === 'auto') autoAccent(s.cover);
+}
+
 const seenRows = new Set();
 function renderQueue(st) {
   const el = $('sec-queue');
@@ -275,9 +391,9 @@ function renderQueue(st) {
       <span class="q-song">${esc(it.song.title)}<small>${esc(it.song.artist.split(' / ')[0] || '')}</small></span>
       <span class="q-user">${r.guard ? '<span class="crown">👑</span> ' : ''}${esc(r.name || '')}</span></div>`;
   }).join('');
-  el.innerHTML = `<span class="ribbon">出走表</span>
+  el.innerHTML = `${SQUARE ? '' : '<span class="ribbon">出走表</span>'}
     <div class="q-head"><span class="q-count">${q.length} 名待出闸</span><span class="q-hint">弹幕「点歌 歌名」报名</span></div>
-    ${rows ? `<div class="q-cols"><span>枠</span><span>曲目</span><span>训练员</span></div>${rows}` : '<div class="q-empty">闸门还空着，等你来报名</div>'}
+    ${rows ? `${SQUARE ? '' : '<div class="q-cols"><span>枠</span><span>曲目</span><span>训练员</span></div>'}${rows}` : '<div class="q-empty">闸门还空着，等你来报名</div>'}
     ${q.length > n && n > 0 ? `<div class="q-more">后面还有 ${q.length - n} 名</div>` : ''}`;
 }
 
@@ -288,7 +404,8 @@ function renderLyrics(store, force) {
   const L = store.lyrics || { lines: [] };
   const lines = L.lines || [];
   const cur = store.state?.current;
-  if (!cur) { el.classList.add('hidden'); return; }
+  if (!cur) { el.classList.add('hidden'); lyIdx = -2; return; }
+  el.classList.remove('hidden');
   el.classList.toggle('hidden', !!(opt.hideIdle && cur.idle));
   const pos = store.position() + (L.offset || 0);
   const i = lyricIndex(lines, pos);
@@ -336,6 +453,66 @@ function updateFill(lines, i, pos) {
   span.style.setProperty('--p', (p * 100).toFixed(1) + '%');
 }
 
+// ===== 绕正方形跑的小马娘 =====
+// 原创像素角色（天空蓝头发 + 白云配色），16×16，两帧跑步
+const SPRITE_PAL = { h: '#3f86d8', H: '#79bdf7', S: '#ffe3cf', E: '#27365e', P: '#ff9fb8', W: '#ffffff', w: '#d7e6f5', B: '#4f7fdc', b: '#355fb4', Y: '#ffd54a', K: '#2b3550', R: '#ff6f91' };
+const SPRITE_TOP = [
+  '....hh...hh.....',
+  '...hHHh.hHHh....',
+  '..hHHHHHHHHHh...',
+  '.hHHHHHHHHHHHh..',
+  '.hHHHHHHHSSSHh..',
+  'hHHHHHHSSSESSR..',
+  'hHHHHHSSSSESS...',
+  'hHHhHHHSSPSSS...',
+  'hHh.hHHHSSSS....',
+  'Hh..wWWWYWWWW...',
+  'H...BwWWWWWSS...',
+  '...BBwWWWWW.....',
+  '..BbBBBBBBBB....',
+];
+const SPRITE_LEGS = [
+  ['....SS...SS.....', '...SS.....SS....', '..KK.......KK...'],
+  ['.....SS.SS......', '......SSS.......', '.....KK.KK......'],
+];
+const runEl = $('sq-run');
+let runFrames = null, runFrame = -1, runCtx = null, trackGeo = null;
+if (SQUARE) {
+  if (opt.runner) {
+    runEl.innerHTML = `<img alt="" src="${esc(opt.runner)}" onerror="this.remove()">`;
+  } else {
+    const c = document.createElement('canvas'); c.width = 16; c.height = 16; runEl.appendChild(c); runCtx = c.getContext('2d');
+    runFrames = SPRITE_LEGS.map((legs, i) => ({ rows: [...SPRITE_TOP, ...legs], dy: i }));
+  }
+  const rr = document.querySelector('.sq-track .done');
+  trackGeo = { el: rr, len: rr.getTotalLength() };
+  const p0 = rr.getPointAtLength(0); const fl = $('sq-flag');
+  fl.style.left = (p0.x / opt.size * 100) + '%'; fl.style.top = (p0.y / opt.size * 100) + '%';
+  // 每四分之一圈一根白色标桩
+  $('sq-posts').innerHTML = [0.25, 0.5, 0.75].map((f) => { const q = rr.getPointAtLength(trackGeo.len * f); return `<circle class="post" cx="${q.x}" cy="${q.y}" r="2.2" fill="#fff"/>`; }).join('');
+}
+function drawFrame(i) {
+  if (!runCtx || i === runFrame) return;
+  runFrame = i; const f = runFrames[i];
+  runCtx.clearRect(0, 0, 16, 16);
+  f.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (SPRITE_PAL[ch]) { runCtx.fillStyle = SPRITE_PAL[ch]; runCtx.fillRect(x, y + (y < SPRITE_TOP.length ? f.dy : 0), 1, 1); } }));
+}
+function animateRunner(running) { drawFrame(running && !REDUCED ? Math.floor(performance.now() / 140) % 2 : 0); }
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastDir = 1, lastP = -1;
+function moveRunner(p) {
+  if (!trackGeo) return;
+  p = Math.max(0, Math.min(1, p));
+  if (Math.abs(p - lastP) < 1e-4) return;
+  lastP = p;
+  const L = trackGeo.len, d = L * p;
+  trackGeo.el.setAttribute('stroke-dasharray', `${d} ${L + 10}`);
+  const a = trackGeo.el.getPointAtLength(d), b = trackGeo.el.getPointAtLength(Math.min(L, d + 2));
+  const dx = b.x - a.x; if (Math.abs(dx) > 0.3) lastDir = dx > 0 ? 1 : -1;
+  runEl.style.left = (a.x / opt.size * 100) + '%'; runEl.style.top = (a.y / opt.size * 100) + '%';
+  runEl.classList.toggle('left', lastDir < 0);
+}
+
 function tick() {
   const st = store.state;
   if (st?.current) {
@@ -343,10 +520,14 @@ function tick() {
     const dur = store.progress.duration || st.current.song.duration || 0;
     const pct = dur ? Math.min(100, (pos / dur) * 100) : 0;
     const f = $('t-fill'), r = $('t-run'), tp = $('t-pos'), td = $('t-dur');
-    if (f) { f.style.width = pct + '%'; r.style.left = pct + '%'; tp.textContent = fmt(pos); td.textContent = fmt(dur); }
+    if (f) { f.style.width = pct + '%'; r.style.left = pct + '%'; }
+    if (tp) { tp.textContent = fmt(pos); td.textContent = fmt(dur); }
+    if (SQUARE) moveRunner(pct / 100);
     renderLyrics(store);
   }
+  else if (SQUARE) moveRunner(0);
   B.classList.toggle('paused', !!st?.playback?.paused);
+  if (SQUARE) animateRunner(!!st?.current && !st?.playback?.paused);
   requestAnimationFrame(tick);
 }
 

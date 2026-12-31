@@ -42,17 +42,30 @@ npm start
 
 | 参数 | 值 | 说明 |
 |---|---|---|
-| `layout` | `full`（默认）/ `card` / `lyrics` / `queue` / `card+lyrics` / `card+queue` | `lyrics` 单独使用是无底板的字幕模式 |
+| `layout` | `square`（默认）/ `full` / `card` / `lyrics` / `queue` / `card+lyrics` / `card+queue` | `square` 正方形赛场；`full` 经典长条；`lyrics` 单独使用是无底板的字幕模式 |
+| `size` | 像素，默认 `420` | 正方形边长（280–1200） |
+| `runner` | `/custom/文件名.png` | 换掉绕圈跑的小人，见下文 |
 | `audio` | `1` | 由这个页面播放声音（只开一个） |
 | `theme` | `uma` / `dark` / `glass` | 亮色 / 暗色 / 毛玻璃 |
 | `accent` | `auto` 或十六进制色如 `ff6fa8` | `auto` 跟随封面取色 |
-| `queue` | 数字 | 显示几首待播 |
-| `width` / `scale` | 像素 / 倍数 | 尺寸 |
+| `queue` | 数字 | 显示几首待播（正方形默认 3，其他默认 5） |
+| `width` / `scale` | 像素 / 倍数 | 长条布局的宽度 / 整体缩放 |
 | `align` | `left` / `center` / `right` | 对齐 |
 | `trans=0` `roma=1` `next=0` `fill=0` | | 翻译 / 罗马音 / 下一句 / 卡拉OK填色 |
 | `toast=0` | | 关闭点歌通知 |
 | `hideidle=1` | | 自主训练（空闲歌单）时隐藏 |
 | `bg` | 颜色 | 调试用背景色，如 `00ff00` 绿幕 |
+
+### 正方形赛场
+
+默认布局。整个正方形的边框就是赛道：左上角格子旗是起点，小马娘顺时针跑一圈就是一首歌，跑过的赛道会亮起来；暂停时她会停下。
+
+默认的小人是原创像素角色（天空蓝头发、白云配色）。想换成自己画的或有授权的形象（比如喜欢的马娘像素图）：
+
+1. 把图片放进 `data/custom/`（Windows 包里是 `data\custom\`），支持 png / gif / webp，文件名只用字母数字和 `-_.`，比如 `runner.gif`
+2. 控制台「OBS 链接」页的「跑步小人」填 `/custom/runner.gif`，或直接在链接后加 `&runner=/custom/runner.gif`
+
+图片朝右、正方形、透明背景效果最好；往左跑时会自动水平翻转。用动图（gif）就能有自己的跑步动作。
 
 例：歌词字幕放画面底部 `…/overlay?layout=lyrics&width=1600&roma=1`，队列放侧边 `…/overlay?layout=queue&queue=8&theme=glass`。
 
