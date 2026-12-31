@@ -1,6 +1,12 @@
 import { api, connect, Player, lyricIndex, esc, fmt, SOURCE_NAMES } from '/common.js';
 
 const $ = (id) => document.getElementById(id);
+// 输入框按回车触发按钮。用 addEventListener、不返回值，避免把其他按键也取消掉；输入法选词时的回车不算
+function onEnter(inputId, buttonId) {
+  $(inputId).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $(buttonId).click(); }
+  });
+}
 const GATE = [['#fff', '#222', '#ccc'], ['#222', '#fff'], ['#e53935', '#fff'], ['#1e63d6', '#fff'], ['#f6c700', '#222'], ['#23a047', '#fff'], ['#f28a1a', '#fff'], ['#f27aa6', '#fff']];
 
 function toast(text, kind = '') {
@@ -65,7 +71,7 @@ $('roomBtn').onclick = () => {
   if (st === 'connected' || st === 'connecting') call('/api/room/disconnect', {});
   else call('/api/room/connect', { roomId: $('roomInput').value });
 };
-$('roomInput').onkeydown = (e) => e.key === 'Enter' && $('roomBtn').click();
+onEnter('roomInput', 'roomBtn');
 
 function renderNow(st) {
   const cur = st.current;
@@ -197,7 +203,7 @@ $('tdSend').onclick = () => {
   div.innerHTML = `<b>${esc($('tdName').value)}</b>（试跑）：${esc(text)}`;
   $('dmLog').prepend(div);
 };
-$('tdText').onkeydown = (e) => e.key === 'Enter' && $('tdSend').click();
+onEnter('tdText', 'tdSend');
 
 // ---------------- 标签页 ----------------
 document.querySelectorAll('.tabs button').forEach((b) => {
@@ -229,7 +235,7 @@ $('sGo').onclick = async () => {
          <button class="small" data-act="idle" data-i="${i}" title="加入自主训练曲目">＋训练</button>`)).join('')
     : '<div class="empty-list">没有结果</div>';
 };
-$('sQ').onkeydown = (e) => e.key === 'Enter' && $('sGo').click();
+onEnter('sQ', 'sGo');
 $('sRes').onclick = (e) => {
   const b = e.target.closest('button');
   if (!b) return;
