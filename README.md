@@ -56,7 +56,19 @@ npm start
 
 1. 优先用平台自带翻译（网易云翻译 + 罗马音、QQ音乐翻译）。
 2. B站视频没有歌词时，会用标题去网易云/QQ音乐找时长接近的同名歌曲歌词（控制台会显示“匹配自…”，不同步可以用 −/+ 调偏移）。
-3. 外语歌没有翻译时用 Claude 机器翻译：在「翻译」页填 Anthropic API Key（或设置环境变量 `ANTHROPIC_API_KEY`）。结果缓存在 `data/cache/`，每首只翻一次。
+3. 外语歌没有翻译时自动用大模型翻译。在「翻译」页选平台、填 API Key，点「测试」确认能用。结果缓存在 `data/cache/`，每首只翻一次。
+
+| 平台 | 默认模型 | 去哪里拿 Key |
+|---|---|---|
+| DeepSeek（默认） | `deepseek-chat` | platform.deepseek.com |
+| 通义千问（阿里云百炼） | `qwen-plus` | bailian.console.aliyun.com |
+| Kimi（月之暗面） | `moonshot-v1-8k` | platform.moonshot.cn |
+| 智谱 GLM | `glm-4-flash`（免费） | open.bigmodel.cn |
+| 豆包（火山方舟） | 需要自己填模型 ID 或接入点 ID | console.volcengine.com/ark |
+| 其他 OpenAI 兼容接口 | 自己填地址和模型 | — |
+| Claude | `claude-opus-5-5`（国内网络一般连不上） | platform.claude.com |
+
+平台会更新模型名。如果「测试」提示模型名不对，去平台文档找最新的模型名，填进「模型」一栏即可。
 
 ## 数据
 

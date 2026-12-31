@@ -372,9 +372,10 @@ async function loadConfig() {
   f.elements.autoConnect.checked = !!cfg.autoConnect;
   const t = $('transForm');
   t.elements.enabled.checked = !!cfg.translate.enabled;
-  t.elements.apiKey.value = cfg.translate.apiKey || '';
-  t.elements.model.value = cfg.translate.model || '';
   t.elements.target.value = cfg.translate.target || '';
+  $('transProvider').innerHTML = Object.entries(cfg.translate.presets || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)}</option>`).join('');
+  $('transProvider').value = cfg.translate.provider;
+  fillTransProvider();
   $('idleShuffle').checked = !!cfg.player?.idleShuffle;
   if (cfg.roomId && !$('roomInput').value) $('roomInput').value = cfg.roomId;
 }
@@ -394,10 +395,49 @@ $('rulesForm').onsubmit = (e) => {
     },
   }, '规则已保存');
 };
-$('transForm').onsubmit = (e) => {
+// 切换翻译平台时填入这个平台已保存的设置；模型/地址留空表示用默认值
+function fillTransProvider() {
+  const f = $('transForm').elements;
+  const p = f.provider.value;
+  const preset = cfg.translate.presets?.[p] || {};
+  const mine = cfg.translate.providers?.[p] || {};
+  f.apiKey.value = mine.apiKey || '';
+  f.model.value = mine.model || '';
+  f.model.placeholder = preset.model ? `默认 ${preset.model}` : (p === 'doubao' ? '必填：方舟里的模型 ID 或接入点 ID' : '必填');
+  f.baseUrl.value = mine.baseUrl || '';
+  f.baseUrl.placeholder = preset.baseUrl ? `默认 ${preset.baseUrl}` : '必填，例如 https://xxx/v1';
+  f.apiKey.placeholder = p === 'claude' ? '不填就用电脑上已登录的账号' : '在平台控制台创建';
+  $('transKeyHelp').innerHTML = preset.console ? `去 <a href="${esc(preset.console)}" target="_blank" rel="noopener noreferrer">${esc(preset.name)} 控制台</a> 创建 API Key` : '';
+  $('transTestMsg').textContent = '';
+}
+$('transProvider').onchange = fillTransProvider;
+function transPayload() {
+  const f = $('transForm').elements;
+  return {
+    translate: {
+      enabled: f.enabled.checked,
+      provider: f.provider.value,
+      target: f.target.value.trim() || '简体中文',
+      providers: { [f.provider.value]: { apiKey: f.apiKey.value.trim(), model: f.model.value.trim(), baseUrl: f.baseUrl.value.trim() } },
+    },
+  };
+}
+$('transForm').onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target.elements;
-  call('/api/config', { translate: { enabled: f.enabled.checked, apiKey: f.apiKey.value.trim(), model: f.model.value.trim() || 'claude-opus-5-5', target: f.target.value.trim() || '简体中文' } }, '翻译设置已保存');
+  cfg = await call('/api/config', transPayload(), '翻译设置已保存');
+  fillTransProvider();
+};
+$('transTest').onclick = async () => {
+  const msg = $('transTestMsg');
+  msg.textContent = '测试中…';
+  try {
+    cfg = await api('/api/config', transPayload()); // 先保存再测
+    fillTransProvider();
+    const r = await api('/api/translate/test', {});
+    msg.textContent = `可以用（${(r.ms / 1000).toFixed(1)} 秒）：${r.result}`;
+  } catch (err) {
+    msg.textContent = '不行：' + err.message;
+  }
 };
 
 // ---------------- OBS 链接 ----------------

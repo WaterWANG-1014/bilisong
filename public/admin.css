@@ -95,6 +95,7 @@ button.danger:hover { border-color: var(--danger); box-shadow: 0 2px 0 var(--dan
 .row { display: flex; gap: 6px; align-items: center; }
 .check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .hidden { display: none !important; }
+a { color: var(--turf-d); font-weight: 700; }
 code { background: var(--turf-l); color: var(--turf-dd); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
 
 /* ---------- 出走中 ---------- */

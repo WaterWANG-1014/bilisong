@@ -12,6 +12,7 @@ import { sources, SOURCE_NAMES } from './lib/sources/index.js';
 import { Danmaku } from './lib/danmaku.js';
 import * as core from './lib/core.js';
 import * as authKeeper from './lib/auth.js';
+import { PROVIDERS, testTranslate } from './lib/translate.js';
 import { state } from './lib/store.js';
 import { parseCookie, fetchT } from './lib/util.js';
 
@@ -70,7 +71,12 @@ function publicConfig() {
   const { cookies, auth, accessKey, translate, ...rest } = config;
   return {
     ...rest,
-    translate: { ...translate, apiKey: translate.apiKey ? '••••' + translate.apiKey.slice(-4) : '' },
+    // API Key 只回传末 4 位
+    translate: {
+      ...translate,
+      providers: Object.fromEntries(Object.entries(translate.providers || {}).map(([k, v]) => [k, { ...v, apiKey: v.apiKey ? '••••' + v.apiKey.slice(-4) : '' }])),
+      presets: PROVIDERS,
+    },
     // 局域网模式下，OBS 链接需要带上访问密钥（能调到这里的已经通过了密钥校验）
     lanKey: LAN_MODE ? config.accessKey : undefined,
   };
@@ -99,8 +105,17 @@ const routes = {
     // 只允许改这些项；host/port/登录信息只能通过登录流程或手动编辑 data/config.json 修改
     const ALLOWED = ['roomId', 'autoConnect', 'rules', 'translate', 'player'];
     const patch = Object.fromEntries(Object.entries(b || {}).filter(([k]) => ALLOWED.includes(k)));
-    if (patch.translate && (patch.translate.apiKey === undefined || String(patch.translate.apiKey).startsWith('••••'))) {
-      delete patch.translate.apiKey;
+    if (patch.translate) {
+      const t = patch.translate;
+      delete t.presets;
+      delete t.apiKey;
+      if (t.provider !== undefined && !Object.hasOwn(PROVIDERS, t.provider)) delete t.provider;
+      for (const [name, v] of Object.entries(t.providers || {})) {
+        if (!Object.hasOwn(PROVIDERS, name) || typeof v !== 'object' || !v) { delete t.providers[name]; continue; }
+        // 回传的是打码的 key（没改）就不覆盖
+        if (v.apiKey === undefined || String(v.apiKey).startsWith('••••')) delete v.apiKey;
+        if (v.baseUrl && !/^https?:\/\//i.test(v.baseUrl)) throw new Error('接口地址要以 https:// 开头');
+      }
     }
     patchConfig(patch);
     return publicConfig();
@@ -131,6 +146,7 @@ const routes = {
   'POST /api/player/error': (b) => core.playerError(b.itemUid, b.message),
   'POST /api/lyrics/offset': (b) => core.setLyricsOffset(b.delta, b.absolute),
   'POST /api/lyrics/translate': () => { core.translateCurrent(); return { ok: true }; },
+  'POST /api/translate/test': () => testTranslate(),
   'POST /api/room/connect': (b) => {
     const room = String(b.roomId || config.roomId || '').trim();
     if (!/^\d+$/.test(room)) throw new Error('请输入直播间号（纯数字）');

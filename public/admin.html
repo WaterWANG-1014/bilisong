@@ -129,12 +129,15 @@
     <div class="box tab grow hidden" id="tab-trans">
       <form id="transForm" class="form">
         <label class="check"><input type="checkbox" name="enabled"> 没有中文翻译的外语歌自动翻译</label>
-        <label>Anthropic API Key<input name="apiKey" type="password" placeholder="不填就用电脑上已登录的账号"></label>
-        <label>模型<input name="model" placeholder="claude-opus-5-5"></label>
+        <label>翻译平台<select name="provider" id="transProvider"></select></label>
+        <label>API Key<input name="apiKey" type="password" autocomplete="off" placeholder="在平台控制台创建"></label>
+        <span class="muted small" id="transKeyHelp"></span>
+        <label>模型<input name="model" id="transModel"></label>
+        <label>接口地址<input name="baseUrl" id="transBase"></label>
         <label>翻译成<input name="target" placeholder="简体中文"></label>
-        <button class="primary">保存</button>
+        <div class="row"><button class="primary">保存</button><button type="button" id="transTest">测试</button><span id="transTestMsg" class="muted small"></span></div>
       </form>
-      <p class="muted small">平台有翻译就用平台的。翻过的歌存在 <code>data/cache</code>，不会重复翻。</p>
+      <p class="muted small">平台有翻译就用平台的。翻过的歌存在 <code>data/cache</code>，不会重复翻。模型和接口地址留空就用默认值。</p>
     </div>
 
     <div class="box tab grow hidden" id="tab-obs">
