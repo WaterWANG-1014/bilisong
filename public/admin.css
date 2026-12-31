@@ -221,3 +221,9 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 .imp-failed { font-size: 12px; margin-top: 6px; max-height: 160px; overflow: auto; }
 .imp-failed div { display: flex; gap: 8px; justify-content: space-between; padding: 2px 0; border-bottom: 1px dashed var(--line); }
 .imp-failed small { color: var(--muted, #888); flex: none; max-width: 55%; text-align: right; }
+
+/* 收藏 */
+.fav-btn.on { color: var(--gold); border-color: var(--gold); font-weight: 800; }
+#btnFav.fav-on { color: #fff; background: var(--gold); border-color: var(--gold); }
+.fav-mark { color: var(--gold); font-weight: 800; }
+.fav-tip { margin: 0 0 8px; line-height: 1.6; }

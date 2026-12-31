@@ -46,6 +46,7 @@ const store = connect({
   toast(t) { toast(t.text, t.kind === 'fail' ? 'fail' : ''); },
   auth(a) { applyLogin(a); },
   import(j) { renderImport(j); },
+  favorites() { loadFavs(); },
   danmaku(d) {
     const log = $('dmLog');
     const div = document.createElement('div');
@@ -78,6 +79,7 @@ function renderNow(st) {
   const cur = st.current;
   $('btnToggle').textContent = st.playback?.paused ? '▶ 继续' : '⏸ 暂停';
   if (document.activeElement !== $('vol')) $('vol').value = st.playback?.volume ?? 0.8;
+  updateFavBtn();
   if ((cur?.uid || null) === curUid) return;
   curUid = cur?.uid || null;
   if (!cur) {
@@ -98,6 +100,15 @@ function renderNow(st) {
 
 $('btnToggle').onclick = () => call('/api/control', { action: 'toggle' });
 $('btnSkip').onclick = () => call('/api/control', { action: 'skip' });
+$('btnFav').onclick = async () => {
+  const song = store.state?.current?.song;
+  if (!song) return;
+  if (isFav(song)) {
+    if (!confirm(`把《${song.title}》移出收藏？`)) return;
+    await call('/api/favorites/remove', { source: song.source, id: song.id }, `已移出收藏：${song.title}`);
+  } else await call('/api/favorites/add', { song }, `已收藏：${song.title}`);
+  loadFavs();
+};
 $('vol').oninput = (e) => call('/api/control', { action: 'volume', value: Number(e.target.value) });
 let seeking = false;
 $('seek').oninput = () => { seeking = true; };
@@ -171,8 +182,9 @@ function renderQueue(st) {
         const lead = `<span class="num" style="background:${g[0]};color:${g[1]};${g[2] ? 'border:1px solid ' + g[2] : ''}">${i + 1}</span>`;
         return songRow(
           it.song,
-          `${esc(it.song.artist)} · ${fmt(it.song.duration)} · <b>${r.guard ? '👑' : ''}${esc(r.name || '')}</b>${it.priority ? ' · 优先' : ''}`,
-          `<button class="small" data-act="play" data-uid="${it.uid}" title="马上出闸">▶</button>
+          `${esc(it.song.artist)} · ${fmt(it.song.duration)} · <b>${r.guard ? '👑' : ''}${esc(r.name || '')}</b>${it.priority ? ' · 优先' : ''}${it.fav ? ' · <span class="fav-mark">★收藏版</span>' : ''}`,
+          `${favBtn(it.song, `data-uid="${it.uid}"`)}
+           <button class="small" data-act="play" data-uid="${it.uid}" title="马上出闸">▶</button>
            <button class="small" data-act="top" data-uid="${it.uid}" title="排到 1 号闸门">⤒</button>
            <button class="small" data-act="up" data-uid="${it.uid}" data-i="${i}" title="上移">↑</button>
            <button class="small" data-act="down" data-uid="${it.uid}" data-i="${i}" title="下移">↓</button>
@@ -192,6 +204,7 @@ $('queue').onclick = (e) => {
   if (act === 'up') call('/api/queue/move', { uid, to: i - 1 });
   if (act === 'down') call('/api/queue/move', { uid, to: i + 1 });
   if (act === 'del') call('/api/queue/remove', { uid });
+  if (act === 'fav') toggleFav(store.state?.queue?.find((x) => x.uid === uid)?.song);
 };
 $('btnClear').onclick = () => confirm('清空整张出走表？') && call('/api/queue/clear', {});
 
@@ -212,6 +225,7 @@ document.querySelectorAll('.tabs button').forEach((b) => {
     document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('hidden', t.id !== 'tab-' + b.dataset.tab));
     if (b.dataset.tab === 'idle') loadIdle();
+    if (b.dataset.tab === 'fav') loadFavs();
     if (b.dataset.tab === 'login') renderLogin();
     if (b.dataset.tab === 'obs') updateObs();
   };
@@ -233,7 +247,8 @@ $('sGo').onclick = async () => {
     ? results.map((s, i) => songRow(s, `${esc(s.artist)} · ${fmt(s.duration)}${s.album ? ' · ' + esc(s.album) : ''}`,
         `<button class="small primary" data-act="add" data-i="${i}">报名</button>
          <button class="small" data-act="top" data-i="${i}" title="排到 1 号闸门">插队</button>
-         <button class="small" data-act="idle" data-i="${i}" title="加入自主训练曲目">＋训练</button>`)).join('')
+         <button class="small" data-act="idle" data-i="${i}" title="加入自主训练曲目">＋训练</button>
+         ${favBtn(s, `data-i="${i}"`)}`)).join('')
     : '<div class="empty-list">没有结果</div>';
 };
 onEnter('sQ', 'sGo');
@@ -244,21 +259,98 @@ $('sRes').onclick = (e) => {
   if (b.dataset.act === 'add') call('/api/queue/add', { song }, `已报名：${song.title}`);
   if (b.dataset.act === 'top') call('/api/queue/add', { song, top: true }, `已排进 1 号闸门：${song.title}`);
   if (b.dataset.act === 'idle') call('/api/idle/add', { song }, `已加入自主训练：${song.title}`);
+  if (b.dataset.act === 'fav') toggleFav(song);
 };
 
 // 空闲歌单
+let idleSongs = [];
 async function loadIdle() {
-  const list = await api('/api/idle');
+  const list = idleSongs = await api('/api/idle');
   $('idleList').innerHTML = list.length
-    ? list.map((s) => songRow(s, `${SOURCE_NAMES[s.source]} · ${esc(s.artist)}`, `<button class="small danger" data-src="${s.source}" data-id="${esc(s.id)}">✕</button>`)).join('')
+    ? list.map((s, i) => songRow(s, `${SOURCE_NAMES[s.source]} · ${esc(s.artist)}`, `${favBtn(s, `data-i="${i}"`)}<button class="small danger" data-act="del" data-src="${s.source}" data-id="${esc(s.id)}">✕</button>`)).join('')
     : '<div class="empty-list">还没有训练曲目。在「找歌」里点「＋训练」加，或者用上面的「批量导入歌单」</div>';
 }
 $('idleList').onclick = async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.act === 'fav') return toggleFav(idleSongs[Number(b.dataset.i)]);
   await call('/api/idle/remove', { source: b.dataset.src, id: b.dataset.id });
   loadIdle();
 };
+
+// ---------------- 收藏 ----------------
+let favs = [];
+let favKeys = new Set();
+const songKey = (s) => s ? `${s.source}:${s.id}` : '';
+const isFav = (s) => favKeys.has(songKey(s));
+function favBtn(s, attrs) {
+  const on = isFav(s);
+  return `<button class="small fav-btn${on ? ' on' : ''}" data-act="fav" ${attrs} title="${on ? '已收藏，点一下移出' : '收藏：以后有人点这首就用这个版本'}">${on ? '★' : '☆'}</button>`;
+}
+function updateFavBtn() {
+  const song = store.state?.current?.song;
+  const on = isFav(song);
+  $('btnFav').disabled = !song;
+  $('btnFav').textContent = on ? '★ 已收藏' : '☆ 收藏';
+  $('btnFav').classList.toggle('fav-on', on);
+}
+async function toggleFav(song) {
+  if (!song) return;
+  if (isFav(song)) await call('/api/favorites/remove', { source: song.source, id: song.id }, `已移出收藏：${song.title}`);
+  else await call('/api/favorites/add', { song }, `已收藏：${song.title}`);
+  await loadFavs();
+}
+let favLoading = null;
+async function loadFavs() {
+  // SSE 推送和手动刷新可能同时来，合并成一次
+  if (favLoading) return favLoading;
+  favLoading = (async () => {
+    try {
+      favs = await api('/api/favorites');
+      favKeys = new Set(favs.map(songKey));
+      updateFavBtn();
+      renderFavs();
+      if (store.state) renderQueue(store.state);
+      // 找歌结果、自主训练列表上的星星跟着变
+      document.querySelectorAll('.fav-btn').forEach((b) => {
+        const s = b.closest('#sRes') ? results[Number(b.dataset.i)] : b.closest('#idleList') ? idleSongs[Number(b.dataset.i)] : null;
+        if (!s) return;
+        const on = isFav(s);
+        b.classList.toggle('on', on);
+        b.textContent = on ? '★' : '☆';
+      });
+    } finally { favLoading = null; }
+  })();
+  return favLoading;
+}
+function renderFavs() {
+  $('favCount').textContent = `${favs.length} 首`;
+  const q = $('favQ').value.trim().toLowerCase();
+  const shown = favs.map((s, i) => [s, i]).filter(([s]) => !q || `${s.title} ${s.artist} ${(s.aliases || []).join(' ')}`.toLowerCase().includes(q));
+  $('favList').innerHTML = shown.length
+    ? shown.map(([s, i]) => songRow(s,
+        `${SOURCE_NAMES[s.source]} · ${esc(s.artist)}${s.aliases?.length ? ` · 别名：${s.aliases.map(esc).join('、')}` : ''}${s.hits ? ` · 被点 ${s.hits} 次` : ''}`,
+        `<button class="small primary" data-act="add" data-i="${i}" title="以主播名义报名">报名</button>
+         <button class="small" data-act="alias" data-i="${i}" title="观众可能怎么叫这首歌，比如中文名、简称">别名</button>
+         <button class="small danger" data-act="del" data-i="${i}" title="移出收藏">✕</button>`)).join('')
+    : `<div class="empty-list">${favs.length ? '没有对上的' : '还没有收藏。在「找歌」、出走表、正在播放那里点 ☆ 收藏，或者在「自主训练」的「批量导入歌单」里选导入到收藏曲目'}</div>`;
+}
+$('favQ').oninput = renderFavs;
+$('favList').onclick = async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const s = favs[Number(b.dataset.i)];
+  if (!s) return;
+  if (b.dataset.act === 'add') call('/api/queue/add', { song: s }, `已报名：${s.title}`);
+  if (b.dataset.act === 'del') { await call('/api/favorites/remove', { source: s.source, id: s.id }, `已移出收藏：${s.title}`); loadFavs(); }
+  if (b.dataset.act === 'alias') {
+    const v = prompt(`《${s.title}》的别名，用逗号隔开（观众写这些也能点到这首）`, (s.aliases || []).join('，'));
+    if (v === null) return;
+    await call('/api/favorites/aliases', { source: s.source, id: s.id, aliases: v }, '别名已保存');
+    loadFavs();
+  }
+};
+$('favClear').onclick = async () => { if (confirm('清空全部收藏曲目？')) { await call('/api/favorites/clear', {}); loadFavs(); } };
 $('idleClear').onclick = async () => { if (confirm('清空自主训练曲目？')) { await call('/api/idle/clear', {}); loadIdle(); } };
 // 批量导入
 function renderImport(j) {
@@ -275,13 +367,14 @@ function renderImport(j) {
     ? `<b>没找到的 ${j.failedCount} 首</b>（可以改写法后重新导入，比如去掉歌手、换个平台）：` + j.failed.map((f) => `<div><span>${esc(f.line)}</span><small>${esc(f.reason)}</small></div>`).join('') + (j.failedCount > j.failed.length ? `<div class="muted">…还有 ${j.failedCount - j.failed.length} 首</div>` : '')
     : '';
   if (j.status === 'done' && j.target === 'idle' && !$('tab-idle').classList.contains('hidden')) loadIdle();
+  if (j.status === 'done' && j.target === 'fav') loadFavs();
 }
 $('impStart').onclick = async () => {
   const text = $('impText').value.trim();
   if (!text) return toast('先粘贴歌单链接或歌名', 'fail');
   const replace = $('impReplace').checked;
   const target = $('impTarget').value;
-  if (replace && !confirm(`先清空${target === 'queue' ? '出走表' : '自主训练曲目'}再导入？`)) return;
+  if (replace && !confirm(`先清空${{ queue: '出走表', fav: '收藏曲目' }[target] || '自主训练曲目'}再导入？`)) return;
   const r = await call('/api/import/start', { text, target, replace, source: $('impSource').value || null });
   if (r) renderImport(r);
 };
@@ -417,7 +510,7 @@ $('rulesForm').onsubmit = (e) => {
       prefix: f.prefix.value.trim() || '点歌',
       maxPerUser: num('maxPerUser'), maxQueue: num('maxQueue') || 30, cooldownSec: num('cooldownSec'),
       minMedalLevel: num('minMedalLevel'), maxDurationSec: num('maxDurationSec'),
-      guardPriority: f.guardPriority.checked, allowRequesterSkip: f.allowRequesterSkip.checked, allowAdminSkip: f.allowAdminSkip.checked,
+      guardPriority: f.guardPriority.checked, preferFavorites: f.preferFavorites.checked, allowRequesterSkip: f.allowRequesterSkip.checked, allowAdminSkip: f.allowAdminSkip.checked,
       sourceOrder: f.sourceOrder.value.split(/[,，\s]+/).filter((x) => ['qq', 'netease', 'bilibili'].includes(x)),
       blacklist: f.blacklist.value.split(/[,，\n]+/).map((x) => x.trim()).filter(Boolean),
     },
@@ -528,5 +621,6 @@ $('obsCopy').onclick = async () => {
 };
 
 loadConfig();
+loadFavs().catch(() => {});
 refreshLogin();
 setInterval(refreshLogin, 5 * 60_000);

@@ -36,6 +36,7 @@
       <div class="ctrls">
         <button id="btnToggle" title="暂停/继续">⏯ 暂停</button>
         <button id="btnSkip" title="下一首">⏭ 下一场</button>
+        <button id="btnFav" title="收藏这首：以后有人点这首歌，直接用这个版本">☆ 收藏</button>
         <label class="vol">🔊 <input id="vol" type="range" min="0" max="1" step="0.01"></label>
       </div>
       <label class="check"><input type="checkbox" id="localPlay" title="用 OBS 出声时不要勾"> 在训练员室也播放声音</label>
@@ -71,6 +72,7 @@
     <nav class="tabs">
       <button data-tab="search" class="on">找歌</button>
       <button data-tab="idle">自主训练</button>
+      <button data-tab="fav">收藏</button>
       <button data-tab="login">账号</button>
       <button data-tab="rules">出走规则</button>
       <button data-tab="trans">翻译</button>
@@ -92,7 +94,7 @@
         <summary>批量导入歌单</summary>
         <textarea id="impText" rows="5" placeholder="粘贴歌单链接：QQ音乐歌单、网易云歌单、B站收藏夹 / 合集（App 里「分享 → 复制链接」的整段文字也行）&#10;&#10;或者一行一首歌名：&#10;青空 - Candy_Wind&#10;うまぴょい伝説$&#10;BV1xx411c7mD"></textarea>
         <div class="imp-opts">
-          <label>导入到<select id="impTarget"><option value="idle">自主训练曲目</option><option value="queue">出走表（直接排队）</option></select></label>
+          <label>导入到<select id="impTarget"><option value="idle">自主训练曲目</option><option value="queue">出走表（直接排队）</option><option value="fav">收藏曲目</option></select></label>
           <label>歌名优先搜<select id="impSource"><option value="">按出走规则的平台顺序</option><option value="qq">QQ音乐</option><option value="netease">网易云</option><option value="bilibili">B站</option></select></label>
           <label class="check small"><input type="checkbox" id="impReplace"> 先清空再导入</label>
         </div>
@@ -102,6 +104,13 @@
       </details>
       <label class="check small"><input type="checkbox" id="idleShuffle"> 随机播放</label>
       <div id="idleList" class="list"></div>
+    </div>
+
+    <div class="box tab grow hidden" id="tab-fav">
+      <div class="box-head"><b>收藏曲目</b><span id="favCount" class="muted small"></span><button id="favClear" class="ghost small danger">清空</button></div>
+      <p class="muted small fav-tip">有人点歌时先在这里找，歌名、别名或「歌名 歌手」对上了，就直接用收藏的版本，不用每次去平台搜、也不会搜到伴奏或翻唱。收藏的放不了了（下架、会员到期）会自动改去平台搜。</p>
+      <div class="row"><input id="favQ" class="grow" placeholder="在收藏里找：歌名 / 歌手 / 别名"></div>
+      <div id="favList" class="list"></div>
     </div>
 
     <div class="box tab grow hidden" id="tab-login">
@@ -120,6 +129,7 @@
         <label class="check"><input type="checkbox" name="guardPriority"> 舰长报名排在前面</label>
         <label class="check"><input type="checkbox" name="allowRequesterSkip"> 报名的训练员可以发「切歌」让自己的歌退赛</label>
         <label class="check"><input type="checkbox" name="allowAdminSkip"> 房管可以发「切歌」</label>
+        <label class="check"><input type="checkbox" name="preferFavorites"> 点歌时先从收藏曲目里找</label>
         <label>找歌顺序<input name="sourceOrder" placeholder="qq,netease,bilibili"></label>
         <label>禁赛词（逗号分隔）<textarea name="blacklist" rows="2"></textarea></label>
         <label class="check"><input type="checkbox" name="autoConnect"> 启动时自动进场（连接直播间）</label>
@@ -132,6 +142,7 @@
           <li><code>点歌 歌名 歌手</code> 更准一些</li>
           <li><code>点歌 歌名$歌手</code> 精确报名：歌名和歌手都要对上；<code>点歌 歌名$</code> 只要歌名对上</li>
           <li><code>点歌 qq 歌名</code> / <code>点歌 网易 歌名</code> / <code>点歌 b站 BV号</code> 指定平台</li>
+          <li>收藏过的歌：写歌名、别名或「歌名 歌手」就会用收藏的版本（指定了平台就只在这个平台的收藏里找）</li>
           <li><code>取消点歌</code> 撤回自己最后报名的一首</li>
           <li><code>切歌</code> 报名人 / 房管 / 主播可用</li>
           <li>醒目留言（SC）里写「点歌 xxx」直接排进 1 号闸门</li>
