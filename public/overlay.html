@@ -172,9 +172,12 @@
   body.dark .sq-track .mow, body.glass .sq-track .mow { stroke: rgba(255,255,255,.24); }
   .sq-flag { position: absolute; z-index: 3; width: 10px; height: 26px; border-radius: 2px; transform: translate(-50%, -50%);
     background: conic-gradient(#222 25%, #fff 0 50%, #222 0 75%, #fff 0) 0 0 / 10px 10px; box-shadow: 0 0 0 1.5px #fff, 0 2px 4px rgba(0,0,0,.3); }
-  .sq-runner { position: absolute; z-index: 4; left: 0; top: 0; width: calc(var(--k) * 52px); height: calc(var(--k) * 52px); transform: translate(-50%, -82%); will-change: left, top; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+  .sq-runner { position: absolute; z-index: 4; left: 0; top: 0; width: calc(var(--k) * 64px); height: calc(var(--k) * 64px); transform: translate(-50%, -94%); will-change: left, top; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
   .sq-runner canvas, .sq-runner img { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
   .sq-runner.left canvas, .sq-runner.left img { transform: scaleX(-1); }
+  /* 站立图本身朝左：往右跑时翻过来，往左跑时保持原样，这样总是面朝前进方向 */
+  .sq-runner img.face-l { transform: scaleX(-1); }
+  .sq-runner.left img.face-l { transform: none; }
   .sq-panel {
     position: absolute; inset: 30px; z-index: 1; border-radius: 22px; background: var(--card); border: 3px solid var(--rim);
     box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 45%, #c9dccd), 0 12px 28px rgba(0,0,0,.18);
@@ -454,14 +457,16 @@ function updateFill(lines, i, pos) {
 }
 
 // ===== 绕正方形跑的小马娘 =====
-// 默认是 public/runner.gif（原创像素马娘，4 帧跑步），暂停时换成静止帧；runner= 可换成自己的图
+// 默认小人：播放时用 public/runner-walk.gif（朝右走），暂停/没在播时用 public/runner-stand.gif（朝左站）；runner= 可换成自己的图
+const RUN_WALK = '/runner-walk.gif', RUN_STAND = '/runner-stand.gif';
 const runEl = $('sq-run');
 let trackGeo = null, runImg = null, runState = '';
 if (SQUARE) {
   runImg = new Image(); runImg.alt = '';
-  // 自定义图片读不到时退回默认小马娘
-  runImg.onerror = () => { if (runImg.dataset.fallback) return; runImg.dataset.fallback = '1'; runImg.src = '/runner.gif'; };
-  runImg.src = opt.runner || '/runner.gif';
+  // 自定义图片读不到时退回默认小马娘（下一帧 animateRunner 会换上走路/站立图）
+  runImg.onerror = () => { if (runImg.dataset.fallback) return; runImg.dataset.fallback = '1'; runState = ''; };
+  if (opt.runner) runImg.src = opt.runner;
+  else { new Image().src = RUN_WALK; runState = RUN_STAND; runImg.src = RUN_STAND; runImg.className = 'face-l'; } // 两张都先加载，切换时不闪
   runEl.appendChild(runImg);
   const rr = document.querySelector('.sq-track .done');
   trackGeo = { el: rr, len: rr.getTotalLength() };
@@ -471,10 +476,10 @@ if (SQUARE) {
   $('sq-posts').innerHTML = [0.25, 0.5, 0.75].map((f) => { const q = rr.getPointAtLength(trackGeo.len * f); return `<circle class="post" cx="${q.x}" cy="${q.y}" r="2.2" fill="#fff"/>`; }).join('');
 }
 function animateRunner(running) {
-  // 只有默认小马娘有静止帧；自定义图片保持原样
+  // 只有默认小马娘分走路/站立两张；自定义图片保持原样
   if (!runImg || (opt.runner && !runImg.dataset.fallback)) return;
-  const want = running && !REDUCED ? '/runner.gif' : '/runner-still.png';
-  if (runState !== want) { runState = want; runImg.src = want; }
+  const want = running && !REDUCED ? RUN_WALK : RUN_STAND;
+  if (runState !== want) { runState = want; runImg.src = want; runImg.className = want === RUN_STAND ? 'face-l' : ''; }
 }
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastDir = 1, lastP = -1;
